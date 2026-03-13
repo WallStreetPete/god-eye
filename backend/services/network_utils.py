@@ -12,7 +12,7 @@ logger = logging.getLogger(__name__)
 
 # Reusable session with connection pooling and retry logic
 _session = requests.Session()
-_retry = Retry(total=2, backoff_factor=0.5, status_forcelist=[502, 503, 504])
+_retry = Retry(total=2, backoff_factor=0.5, status_forcelist=[429, 502, 503, 504])
 _session.mount("https://", HTTPAdapter(max_retries=_retry, pool_maxsize=20))
 _session.mount("http://", HTTPAdapter(max_retries=_retry, pool_maxsize=10))
 
@@ -102,6 +102,10 @@ def fetch_with_curl(url, method="GET", json_data=None, timeout=15, headers=None)
                 lines = res.stdout.rstrip().rsplit("\n", 1)
                 body = lines[0] if len(lines) > 1 else res.stdout
                 http_code = int(lines[-1]) if len(lines) > 1 and lines[-1].strip().isdigit() else 200
+                if http_code == 429:
+                    logger.warning(f"curl got 429 for {url}, backing off 2s...")
+                    time.sleep(2)
+                    return _DummyResponse(http_code, body)
                 if http_code < 400:
                     _circuit_breaker.pop(domain, None)  # Clear circuit breaker on success
                 return _DummyResponse(http_code, body)

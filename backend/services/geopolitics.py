@@ -236,7 +236,7 @@ def _batch_fetch_titles(urls):
     Returns a dict of url -> title (or None if fetch failed)."""
     from concurrent.futures import ThreadPoolExecutor
     results = {}
-    with ThreadPoolExecutor(max_workers=16) as executor:
+    with ThreadPoolExecutor(max_workers=8) as executor:
         futures = {executor.submit(_fetch_article_title, u): u for u in urls}
         for future in futures:
             url = futures[future]
@@ -372,7 +372,7 @@ def fetch_global_military_incidents():
         logger.info(f"Downloading {len(urls)} GDELT export files...")
 
         # Download in parallel (8 threads)
-        with ThreadPoolExecutor(max_workers=8) as executor:
+        with ThreadPoolExecutor(max_workers=4) as executor:
             zip_results = list(executor.map(_download_gdelt_export, urls))
 
         successful = sum(1 for r in zip_results if r is not None)

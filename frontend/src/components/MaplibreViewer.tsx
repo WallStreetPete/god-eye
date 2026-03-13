@@ -880,7 +880,6 @@ const MaplibreViewer = ({ data, activeLayers, onEntityClick, flyToLocation, sele
             type: 'FeatureCollection',
             features: data.ships.map((s: any, i: number) => {
                 if (s.lat == null || s.lng == null) return null;
-                if (!inView(s.lat, s.lng)) return null;
                 const isImportant = s.type === 'carrier' || s.type === 'military_vessel' || s.type === 'tanker' || s.type === 'cargo';
                 const isPassenger = s.type === 'passenger';
                 if (s.type === 'carrier') return null;
@@ -899,7 +898,7 @@ const MaplibreViewer = ({ data, activeLayers, onEntityClick, flyToLocation, sele
                 };
             }).filter(Boolean)
         };
-    }, [activeLayers.ships_important, activeLayers.ships_civilian, activeLayers.ships_passenger, data?.ships, inView]);
+    }, [activeLayers.ships_important, activeLayers.ships_civilian, activeLayers.ships_passenger, data?.ships]);
 
     // Extract ship cluster positions from the map source for HTML labels
     const shipClusterHandlerRef = useRef<(() => void) | null>(null);
@@ -1334,7 +1333,7 @@ const MaplibreViewer = ({ data, activeLayers, onEntityClick, flyToLocation, sele
     }, [onMouseCoords]);
 
     const opacityFilter: any = selectedEntity
-        ? ['case', ['all', ['==', ['get', 'type'], selectedEntity.type], ['==', ['get', 'id'], selectedEntity.id]], 1.0, 0.0]
+        ? ['case', ['all', ['==', ['get', 'type'], selectedEntity.type ?? null], ['==', ['get', 'id'], selectedEntity.id ?? null]], 1.0, 0.0]
         : 1.0;
 
     return (
@@ -1373,13 +1372,17 @@ const MaplibreViewer = ({ data, activeLayers, onEntityClick, flyToLocation, sele
                     } else if (e.features && e.features.length > 0) {
                         const feature = e.features[0];
                         const props = feature.properties || {};
-                        onEntityClick?.({
-                            id: props.id,
-                            type: props.type,
-                            name: props.name,
-                            media_url: props.media_url,
-                            extra: props
-                        });
+                        if (props.id != null && props.type != null) {
+                            onEntityClick?.({
+                                id: props.id,
+                                type: props.type,
+                                name: props.name,
+                                media_url: props.media_url,
+                                extra: props
+                            });
+                        } else {
+                            onEntityClick?.(null);
+                        }
                     } else {
                         onEntityClick?.(null);
                     }
